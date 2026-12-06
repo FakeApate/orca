@@ -102,31 +102,138 @@ export const toCardSize = (v: unknown): number =>
 /** Return v if it is a known safeguard, else "none". */
 export const toSafe = (v: unknown): Safeguard => SAFE.find((s) => s === v) ?? 'none';
 
-/** Model loaded when nothing is saved yet. Written in the old format, without views or placements. */
+/**
+ * Model loaded when nothing is saved yet. Uses every feature and passes validate() with no findings;
+ * omitted fields take their defaults (all views, card size 3, empty notes).
+ */
 export const SAMPLE = {
     objects: [
         {
             name: 'Image',
             description: 'A generated picture and its generation parameters',
+            card_size: 2,
             attributes: [
                 { name: 'picture', kind: 'core' },
-                { name: 'prompt', kind: 'core' },
+                { name: 'prompt', kind: 'core', note: 'copied from the Prompt at generation time' },
                 { name: 'created_at', kind: 'metadata' },
                 { name: 'size', kind: 'metadata' },
+                { name: 'seed', kind: 'metadata' },
             ],
-            relationships: [{ target: 'Collection', cardinality: 'one', note: 'optional' }],
+            relationships: [
+                { target: 'Prompt', cardinality: 'one' },
+                { target: 'User', cardinality: 'one', note: 'creator' },
+                { target: 'Collection', cardinality: 'many', note: 'optional' },
+                { target: 'Tag', cardinality: 'many' },
+                { target: 'Comment', cardinality: 'many' },
+            ],
             ctas: [
-                { verb: 'create', role: 'user' },
-                { verb: 'view', role: 'user' },
-                { verb: 'delete', role: 'user', destructive: true },
+                { verb: 'generate', role: 'user', placements: ['collection'] },
+                { verb: 'download', role: 'user', placements: ['card', 'detail'] },
+                { verb: 'add to collection', role: 'user', placements: ['detail'] },
+                { verb: 'delete', role: 'creator', destructive: true, placements: ['card', 'detail'], safeguard: 'undo' },
             ],
         },
         {
             name: 'Collection',
             description: 'A named group of images',
-            attributes: [{ name: 'name', kind: 'core' }],
+            attributes: [
+                { name: 'name', kind: 'core' },
+                { name: 'cover', kind: 'core', note: 'first image unless chosen' },
+                { name: 'image_count', kind: 'metadata' },
+                { name: 'updated_at', kind: 'metadata' },
+            ],
+            relationships: [
+                { target: 'Image', cardinality: 'many' },
+                { target: 'User', cardinality: 'one', note: 'owner' },
+            ],
+            ctas: [
+                { verb: 'create', role: 'user', placements: ['collection'] },
+                { verb: 'rename', role: 'owner', placements: ['detail'] },
+                { verb: 'share', role: 'owner', placements: ['card', 'detail'] },
+                {
+                    verb: 'delete',
+                    role: 'owner',
+                    destructive: true,
+                    note: 'images stay',
+                    placements: ['detail'],
+                    safeguard: 'confirm',
+                },
+            ],
+        },
+        {
+            name: 'Prompt',
+            description: 'Reusable text that images are generated from',
+            attributes: [
+                { name: 'text', kind: 'core' },
+                { name: 'negative_text', kind: 'core' },
+                { name: 'style', kind: 'metadata' },
+                { name: 'used_count', kind: 'metadata' },
+            ],
+            relationships: [
+                { target: 'Image', cardinality: 'many' },
+                { target: 'User', cardinality: 'one', note: 'author' },
+            ],
+            ctas: [
+                { verb: 'write', role: 'user', placements: ['collection'] },
+                { verb: 'generate image', role: 'user', placements: ['card', 'detail'] },
+                { verb: 'edit', role: 'author', placements: ['detail'] },
+                { verb: 'delete', role: 'author', destructive: true, placements: ['detail'], safeguard: 'confirm' },
+            ],
+        },
+        {
+            name: 'Tag',
+            description: 'A label for finding images by theme',
+            card_size: 1,
+            attributes: [
+                { name: 'label', kind: 'core' },
+                { name: 'image_count', kind: 'metadata' },
+            ],
             relationships: [{ target: 'Image', cardinality: 'many' }],
-            ctas: [{ verb: 'create', role: 'user' }],
+            ctas: [
+                { verb: 'follow', role: 'user', placements: ['card', 'detail'] },
+                { verb: 'create', role: 'admin', placements: ['collection'] },
+                { verb: 'delete', role: 'admin', destructive: true, placements: ['detail'], safeguard: 'confirm' },
+            ],
+        },
+        {
+            name: 'User',
+            description: 'A person who creates and collects images',
+            views: { card: true, collection: false, detail: true },
+            attributes: [
+                { name: 'avatar', kind: 'core' },
+                { name: 'display_name', kind: 'core' },
+                { name: 'bio', kind: 'core' },
+                { name: 'joined_at', kind: 'metadata' },
+            ],
+            relationships: [
+                { target: 'Image', cardinality: 'many' },
+                { target: 'Collection', cardinality: 'many' },
+                { target: 'Prompt', cardinality: 'many' },
+                { target: 'Comment', cardinality: 'many' },
+            ],
+            ctas: [
+                { verb: 'follow', role: 'user', placements: ['card', 'detail'] },
+                { verb: 'edit profile', role: 'self', placements: ['detail'] },
+                { verb: 'block', role: 'user', destructive: true, placements: ['detail'], safeguard: 'confirm' },
+            ],
+        },
+        {
+            name: 'Comment',
+            description: 'A short reply on an image',
+            views: { card: true, collection: false, detail: false },
+            attributes: [
+                { name: 'text', kind: 'core' },
+                { name: 'posted_at', kind: 'metadata' },
+            ],
+            relationships: [
+                { target: 'Image', cardinality: 'one' },
+                { target: 'User', cardinality: 'one', note: 'author' },
+            ],
+            ctas: [
+                { verb: 'reply', role: 'user', placements: ['card'] },
+                { verb: 'edit', role: 'author', placements: ['card'] },
+                { verb: 'delete', role: 'author', destructive: true, placements: ['card'], safeguard: 'undo' },
+            ],
         },
     ],
 };
