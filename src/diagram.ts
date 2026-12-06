@@ -11,7 +11,7 @@ const mmdInit = (m: MermaidApi): void =>
         startOnLoad: false,
         securityLevel: 'strict',
         theme: darkMq.matches ? 'dark' : 'default',
-        fontFamily: '"Schibsted Grotesk",system-ui,sans-serif',
+        fontFamily: '"Schibsted Grotesk Variable",system-ui,sans-serif',
     });
 const diaErr = (t: string): void => {
     const el = $('#diaErr');
