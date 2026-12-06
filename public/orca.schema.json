@@ -50,6 +50,15 @@
                     "maximum": 6,
                     "default": 3
                 },
+                "patterns": {
+                    "description": "Chosen UI patterns, as ids from patterns.json. An empty or missing id means none. Unknown ids are kept and flagged by the editor.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "collection": { "type": "string", "default": "" },
+                        "detail": { "type": "string", "default": "" }
+                    }
+                },
                 "attributes": {
                     "description": "Attributes in priority order. The first ones go on cards.",
                     "type": "array",
@@ -81,6 +90,11 @@
                     "description": "core: what the object is (image, prompt, title), shown on cards and detail views. metadata: what users sort and filter by (created date, size, status).",
                     "enum": ["core", "metadata"],
                     "default": "core"
+                },
+                "type": {
+                    "description": "Kind of value. The wireframes draw a placeholder for each type.",
+                    "enum": ["text", "image", "number", "date", "enum"],
+                    "default": "text"
                 },
                 "note": { "type": "string" }
             }

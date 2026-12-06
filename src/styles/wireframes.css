@@ -1,6 +1,6 @@
 /* Wireframes: deliberately plain grayscale, system font, light or dark only. */
 #wf{--w0:light-dark(#fff,#1c1c1c);--w1:light-dark(#ececec,#2e2e2e);--w2:light-dark(#9a9a9a,#777);--w3:light-dark(#222,#ddd);
-  font:14px/1.4 system-ui,sans-serif;color:var(--w3);background:var(--w0);border:2px dashed var(--w2);position:relative}
+  font:14px/1.4 system-ui,sans-serif;color:var(--w3);background:var(--w0);border:2px dashed var(--w2);position:relative;min-height:480px;container-type:inline-size}
 #wf button{min-height:32px;padding:0 10px;border:1px solid var(--w2);background:var(--w0);color:var(--w3);font-weight:400}
 #wf button:hover{background:var(--w1)}
 #wf :focus-visible{outline-color:var(--w3)}
@@ -14,7 +14,6 @@
 #wf .wf-link{border:0;padding:0;background:none;text-decoration:underline;text-align:start;font-weight:600}
 .wf-attr{display:grid;gap:2px;margin:4px 0}.wf-attr span{font-size:12px;color:var(--w2)}
 .wf-g{display:block;height:14px;background:var(--w1);border:1px solid var(--w2)}
-.wf-m{font-style:normal;font-size:12px;color:var(--w2)}
 .wf-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
 #wf .wf-x{border-style:dashed}
 .wf-note{font-size:13px;color:var(--w2)}
@@ -22,3 +21,38 @@
 .wf-undo{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;padding:8px 12px;background:var(--w3);color:var(--w0)}
 #wf .wf-undo button{background:var(--w3);color:var(--w0);border-color:var(--w0)}
 .wf-undo[hidden]{display:none}
+/* Typed placeholders: shapes and template text, never values that could pass for data. */
+.wf-short{width:50%}
+.wf-img{display:block;height:72px;max-width:160px;border:1px solid var(--w2);
+  background:linear-gradient(to top right,transparent calc(50% - 1px),var(--w2) 50%,transparent calc(50% + 1px)),var(--w1)}
+.wf-num,.wf-ph{font:normal 12px ui-monospace,Consolas,monospace;color:var(--w2)}
+.wf-num{display:block;text-align:end}
+.wf-pill{justify-self:start;font-style:normal;font-size:12px;color:var(--w2);border:1px solid var(--w2);border-radius:999px;padding:0 8px}
+/* Pattern switcher: app controls, kept above the prototype. */
+.wf-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding:8px;border-bottom:1px solid var(--w2)}
+.wf-bar label{display:grid;gap:2px;font-size:12px;color:var(--w2)}
+#wf .wf-bar select{width:auto;min-height:32px;padding:2px 6px;font-size:14px;color:var(--w3);background:var(--w0);border:1px solid var(--w2)}
+/* data-list and primary-detail rows */
+.wf-rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--w2)}
+.wf-row{display:grid;grid-template-columns:minmax(80px,auto) minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border-bottom:1px solid var(--w2)}
+.wf-row .wf-acts{margin:0}
+.wf-cells{display:flex;flex-wrap:wrap;gap:4px 12px}.wf-cells .wf-attr{flex:1 1 80px;margin:0}
+:is(.wf-row,.wf-tbl tr)[data-wf-open]{cursor:pointer}:is(.wf-row,.wf-tbl tr)[data-wf-open]:hover{background:var(--w1)}
+.wf-row[aria-current=true]{background:var(--w1);box-shadow:inset 4px 0 var(--w3)}
+.wf-pd .wf-row{grid-template-columns:minmax(0,1fr)}
+/* table */
+.wf-tbl{overflow-x:auto}.wf-tbl table{border-collapse:collapse;width:100%}
+.wf-tbl :is(th,td){border-bottom:1px solid var(--w2);padding:6px 8px;text-align:start;vertical-align:middle}
+.wf-tbl thead th{font-size:12px;color:var(--w2);font-weight:600}
+.wf-tbl .wf-img{width:48px;height:32px}.wf-tbl .wf-g{min-width:60px}.wf-tbl .wf-acts{margin:0;flex-wrap:nowrap}
+/* side panel and primary-detail: two panes, stacked when the panel is narrow */
+.wf-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.wf-pd{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.wf-side{border-left:2px solid var(--w3);padding-left:12px}
+@container (max-width:560px){.wf-split,.wf-pd{grid-template-columns:minmax(0,1fr)}.wf-side{border-left:0;border-top:2px solid var(--w3);padding:12px 0 0}}
+/* drawer and modal stay inside the panel */
+.wf-shade{position:absolute;inset:0;background:rgb(0 0 0/.35)}
+.wf-drawer,.wf-modal{position:absolute;overflow:auto;background:var(--w0);padding:12px;border:2px solid var(--w3)}
+.wf-drawer{top:0;right:0;bottom:0;width:min(420px,90%)}
+.wf-modal{top:48px;left:50%;translate:-50% 0;width:min(520px,92%);max-height:calc(100% - 96px)}
+#wf .wf-close{float:right;margin-left:8px}

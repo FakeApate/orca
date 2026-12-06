@@ -26,7 +26,8 @@ Open the URL Vite prints. The editor loads a sample model on first start and sav
 - Pick an object in the left column and fill its Attributes, Relationships and CTAs.
 - Fix what the Problems list flags. Errors mark the object with a red dot.
 - Set the views an object gets and how many attributes its card shows in the object header.
-- Use the right panel: the Diagram tab shows a Mermaid class diagram, the CTA matrix tab places CTAs in views and sets safeguards, the Wireframes tab shows a clickable grayscale prototype.
+- Choose a collection and a detail pattern in the object header. Suggestions with their reason appear under each select; Apply takes one.
+- Use the right panel: the Diagram tab shows a Mermaid class diagram, the CTA matrix tab places CTAs in views and sets safeguards, the Wireframes tab shows a clickable grayscale prototype drawn in the chosen patterns. Its toolbar previews other patterns for the object on screen; Use this saves the preview, Reset drops it.
 - Click a class in the diagram or an object heading in the matrix to open that object.
 - Below 1840px window width, the Panel button switches between the editor and the panel.
 - Use Import / export JSON to download, copy, load or replace the model.
@@ -42,8 +43,11 @@ The model is one JSON file. [`public/orca.schema.json`](public/orca.schema.json)
 | `objects[].description` | string | `""` | One sentence: what the object is |
 | `objects[].views` | object of booleans `card`, `collection`, `detail` | all `true` | Views the object gets |
 | `objects[].card_size` | integer 1-6 | `3` | Number of attributes, in priority order, shown on the card |
+| `objects[].patterns.collection` | pattern id or `""` | `""` | Collection pattern from `patterns.json` |
+| `objects[].patterns.detail` | pattern id or `""` | `""` | Detail pattern from `patterns.json` |
 | `objects[].attributes[].name` | string | required | Attribute name, unique in the object |
 | `objects[].attributes[].kind` | `"core"`, `"metadata"` | `"core"` | Core content or sort and filter data |
+| `objects[].attributes[].type` | `"text"`, `"image"`, `"number"`, `"date"`, `"enum"` | `"text"` | Kind of value; sets the wireframe placeholder |
 | `objects[].attributes[].note` | string | `""` | Free text |
 | `objects[].relationships[].target` | string | required | Name of the related object |
 | `objects[].relationships[].cardinality` | `"one"`, `"many"` | `"one"` | How many targets one instance has |
@@ -54,6 +58,23 @@ The model is one JSON file. [`public/orca.schema.json`](public/orca.schema.json)
 | `objects[].ctas[].note` | string | `""` | Free text |
 | `objects[].ctas[].placements` | array of `"card"`, `"collection"`, `"detail"` | `[]` | Views the CTA appears in |
 | `objects[].ctas[].safeguard` | `"none"`, `"confirm"`, `"undo"` | `"none"` | Protection step for a destructive CTA |
+
+A pattern id missing from the catalog is kept on import and export, and the Problems list flags it as an error.
+
+### Pattern catalog
+
+[`public/patterns.json`](public/patterns.json) lists the patterns the editor offers, served as `patterns.json`. It is a JSON array of entries:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | string | Stable id, stored in the model |
+| `level` | `"collection"`, `"detail"` | View the pattern applies to |
+| `name` | string | Display name |
+| `use_when` | string | When the pattern fits |
+| `avoid_when` | string | When to pick another pattern |
+| `url` | string | PatternFly design guidelines page, or `""`. Only `https://` links are shown |
+
+The app ships these ids: collection `card-view`, `data-list`, `table`, `primary-detail`; detail `page`, `side-panel`, `drawer`, `modal`. The suggestions and the wireframes know only these. If the catalog fails to load, the pattern selects show "Catalog unavailable", the wireframes draw without patterns, and pattern ids in the model stay unchanged.
 
 ## Development
 
