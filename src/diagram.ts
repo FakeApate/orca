@@ -4,14 +4,13 @@ import { S, byId } from './model';
 import { toMermaid } from './mermaid-source';
 
 const darkMq = matchMedia('(prefers-color-scheme: dark)');
-const isDark = (): boolean => (document.documentElement.dataset.theme || (darkMq.matches ? 'dark' : 'light')) === 'dark';
 const mermaidApi = (): MermaidApi | undefined =>
     typeof window.mermaid?.render === 'function' ? window.mermaid : undefined;
 const mmdInit = (m: MermaidApi): void =>
     m.initialize({
         startOnLoad: false,
         securityLevel: 'strict',
-        theme: isDark() ? 'dark' : 'default',
+        theme: darkMq.matches ? 'dark' : 'default',
         fontFamily: '"Schibsted Grotesk",system-ui,sans-serif',
     });
 const diaErr = (t: string): void => {
