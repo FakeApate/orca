@@ -4,7 +4,7 @@ import './styles/layout.css';
 import './styles/editor.css';
 import './styles/panel.css';
 import './styles/wireframes.css';
-import { S, KEY, SAMPLE, fromJSON } from './model';
+import { S, KEY, SAMPLE, fromJSON, toCatalog } from './model';
 import { render } from './editor';
 import './io';
 
@@ -17,6 +17,19 @@ try {
 }
 S.sel = S.objects[0]?.id ?? null;
 render();
+
+// The catalog is optional: without it the pattern selects say so, the wireframes draw without patterns,
+// and pattern ids in the model are left as they are.
+fetch('patterns.json')
+    .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+    })
+    .then((j: unknown) => {
+        S.catalog = toCatalog(j);
+        render();
+    })
+    .catch((err: unknown) => console.error('Pattern catalog could not be loaded, patterns are unavailable', err));
 
 // Another tab saved: take its model, or this tab's next save would overwrite it with an older copy.
 // The event fires only in other tabs, and not at all when the value is unchanged, so render()'s save cannot loop.

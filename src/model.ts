@@ -4,11 +4,21 @@
 export type View = 'card' | 'collection' | 'detail';
 /** Protection step for a destructive CTA. */
 export type Safeguard = 'none' | 'confirm' | 'undo';
+/** Kind of value an attribute holds; the wireframes draw a placeholder per type. */
+export type AttrType = 'text' | 'image' | 'number' | 'date' | 'enum';
+/** View a UI pattern applies to. */
+export type PatternLevel = 'collection' | 'detail';
+
+// suggestPatterns() thresholds
+const TABLE_MIN_METADATA = 4;
+const SHORT_DETAIL_MAX_ATTRS = 6;
+const LONG_DETAIL_MIN_ATTRS = 9;
 
 /** An attribute of an object. Order is priority order. */
 export interface Attribute {
     name: string;
     kind: 'core' | 'metadata';
+    type: AttrType;
     note: string;
 }
 
@@ -36,6 +46,8 @@ export interface OrcaObject {
     desc: string;
     views: Record<View, boolean>;
     cardSize: number;
+    /** Catalog pattern ids, or "" for none. An id missing from the catalog is kept. */
+    patterns: Record<PatternLevel, string>;
     attrs: Attribute[];
     rels: Relationship[];
     ctas: Cta[];
@@ -48,13 +60,31 @@ export interface Problem {
     msg: string;
 }
 
+/** An entry of public/patterns.json. */
+export interface PatternEntry {
+    id: string;
+    level: PatternLevel;
+    name: string;
+    use_when: string;
+    avoid_when: string;
+    url: string;
+}
+
+/** A pattern suggested for an object, with the reason shown to the user. */
+export interface Suggestion {
+    level: PatternLevel;
+    id: string;
+    reason: string;
+}
+
 /** One object in the JSON file format. */
 export interface ObjectJSON {
     name: string;
     description: string;
     views: Record<View, boolean>;
     card_size: number;
-    attributes: { name: string; kind: Attribute['kind']; note: string }[];
+    patterns: Record<PatternLevel, string>;
+    attributes: { name: string; kind: Attribute['kind']; type: AttrType; note: string }[];
     relationships: { target: string; cardinality: Relationship['card']; note: string }[];
     ctas: { verb: string; role: string; destructive: boolean; note: string; placements: View[]; safeguard: Safeguard }[];
 }
@@ -70,11 +100,23 @@ export const KEY = 'orca-editor-v1';
 export const VIEWS: readonly View[] = ['card', 'collection', 'detail'];
 /** Safeguards in display order. */
 export const SAFE: readonly Safeguard[] = ['none', 'confirm', 'undo'];
+/** Attribute types in display order. */
+export const TYPES: readonly AttrType[] = ['text', 'image', 'number', 'date', 'enum'];
+/** Pattern levels in display order. */
+export const LEVELS: readonly PatternLevel[] = ['collection', 'detail'];
 /** Display label of each view. */
 export const VLABEL: Record<View, string> = { card: 'Card', collection: 'Collection', detail: 'Detail' };
 
-/** Editor state: the objects, and the id of the object open in the editor. */
-export const S: { objects: OrcaObject[]; sel: string | null } = { objects: [], sel: null };
+/** Editor state: the objects, the id of the object open in the editor, and the pattern catalog (null until loaded). */
+export const S: { objects: OrcaObject[]; sel: string | null; catalog: PatternEntry[] | null } = {
+    objects: [],
+    sel: null,
+    catalog: null,
+};
+
+/** Return the catalog entry with the given id at the given level. */
+export const findPattern = (id: string, level: PatternLevel): PatternEntry | undefined =>
+    S.catalog?.find((e) => e.id === id && e.level === level);
 
 /** Return the object with the given id. */
 export const byId = (id: string | null | undefined): OrcaObject | undefined => S.objects.find((o) => o.id === id);
@@ -101,6 +143,64 @@ export const toCardSize = (v: unknown): number =>
 
 /** Return v if it is a known safeguard, else "none". */
 export const toSafe = (v: unknown): Safeguard => SAFE.find((s) => s === v) ?? 'none';
+
+/** Return v if it is a known attribute type, else "text". */
+export const toType = (v: unknown): AttrType => TYPES.find((t) => t === v) ?? 'text';
+
+/**
+ * Read the pattern catalog from parsed patterns.json. Entries without an id or a known level are dropped,
+ * and a url that is not https is cleared, since it becomes a link.
+ *
+ * @throws {Error} If j is not an array.
+ */
+export function toCatalog(j: unknown): PatternEntry[] {
+    if (!Array.isArray(j)) throw new Error('Expected a JSON array of patterns');
+    return j.map(rec).flatMap((e): PatternEntry[] => {
+        const id = str(e.id);
+        const level = LEVELS.find((l) => l === e.level);
+        if (!id || !level) return [];
+        const url = str(e.url);
+        return [
+            {
+                id,
+                level,
+                name: str(e.name) || id,
+                use_when: str(e.use_when),
+                avoid_when: str(e.avoid_when),
+                url: url.startsWith('https://') ? url : '',
+            },
+        ];
+    });
+}
+
+/** Return the patterns suggested for o, best first per level. A level whose view o lacks gets none. */
+export function suggestPatterns(o: OrcaObject): Suggestion[] {
+    const out: Suggestion[] = [];
+    const n = o.attrs.length;
+    const many = o.rels.some((r) => r.card === 'many');
+    if (o.views.collection) {
+        const add = (id: string, reason: string): void => {
+            out.push({ level: 'collection', id, reason });
+        };
+        if (o.views.card && o.attrs[0]?.type === 'image') add('card-view', 'first card attribute is an image');
+        const meta = o.attrs.filter((a) => a.kind === 'metadata').length;
+        if (meta >= TABLE_MIN_METADATA) add('table', `${meta} metadata attributes to sort and compare`);
+        if (o.views.detail && n <= SHORT_DETAIL_MAX_ATTRS && !many) {
+            add('primary-detail', `short detail view: ${n} attributes, no "has many" relationship`);
+        }
+        if (!out.length) add('data-list', 'no image first, few metadata attributes, long detail view');
+    }
+    if (o.views.detail) {
+        const reason =
+            n >= LONG_DETAIL_MIN_ATTRS
+                ? `${n} attributes need the room`
+                : many
+                  ? 'has a "has many" relationship to list'
+                  : `short enough to read beside the list: ${n} attributes`;
+        out.push({ level: 'detail', id: n >= LONG_DETAIL_MIN_ATTRS || many ? 'page' : 'side-panel', reason });
+    }
+    return out;
+}
 
 /**
  * Model loaded when nothing is saved yet. Uses every feature and passes validate() with no findings;
@@ -253,15 +353,22 @@ export function fromJSON(j: unknown): OrcaObject[] {
         const name = str(o.name);
         // a blank name never matches (a blank target means "not chosen"); a repeated name keeps its first object
         if (name && !ids.has(name)) ids.set(name, id);
+        const pat = rec(o.patterns);
         return {
             id,
             name,
             desc: str(o.description),
             views: toViews(o.views),
             cardSize: toCardSize(o.card_size),
+            patterns: { collection: str(pat.collection), detail: str(pat.detail) },
             attrs: arr(o.attributes).map((x): Attribute => {
                 const a = rec(x);
-                return { name: str(a.name), kind: a.kind === 'metadata' ? 'metadata' : 'core', note: str(a.note) };
+                return {
+                    name: str(a.name),
+                    kind: a.kind === 'metadata' ? 'metadata' : 'core',
+                    type: toType(a.type),
+                    note: str(a.note),
+                };
             }),
             rels: arr(o.relationships).map((x): Relationship => {
                 const r = rec(x);
@@ -297,7 +404,8 @@ export function toJSON(): ModelJSON {
             description: o.desc,
             views: { ...o.views },
             card_size: o.cardSize,
-            attributes: o.attrs.map((a) => ({ name: a.name, kind: a.kind, note: a.note })),
+            patterns: { ...o.patterns },
+            attributes: o.attrs.map((a) => ({ name: a.name, kind: a.kind, type: a.type, note: a.note })),
             relationships: o.rels.map((r) => ({
                 target: byId(r.target)?.name ?? r.target.replace(/^\?/, ''),
                 cardinality: r.card,
@@ -358,6 +466,20 @@ export function validate(): Problem[] {
                 }
             });
         });
+        LEVELS.forEach((l) => {
+            const p = o.patterns[l];
+            if (!p) return;
+            // without a catalog nothing is known, so nothing is flagged
+            if (S.catalog && !findPattern(p, l)) add('e', o, `${n} uses unknown pattern "${p}"`);
+            if (!o.views[l]) add('w', o, `${n} has a ${l} pattern but no ${l} view`);
+        });
+        if (o.patterns.collection === 'primary-detail' && o.patterns.detail) {
+            add(
+                'w',
+                o,
+                `${n} uses primary-detail; its detail pattern "${o.patterns.detail}" is ignored, since primary-detail always shows detail beside the list`,
+            );
+        }
         o.rels.forEach((r) => {
             const t = byId(r.target);
             if (!t) {

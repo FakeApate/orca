@@ -1,6 +1,21 @@
 // Object list, problems list and the object card editor.
 import { $, esc, opt, targetEl } from './dom';
-import { S, byId, VIEWS, VLABEL, toCardSize, fromJSON, validate, save, type OrcaObject } from './model';
+import {
+    S,
+    byId,
+    findPattern,
+    suggestPatterns,
+    LEVELS,
+    TYPES,
+    VIEWS,
+    VLABEL,
+    toCardSize,
+    fromJSON,
+    validate,
+    save,
+    type OrcaObject,
+    type PatternLevel,
+} from './model';
 import { renderMatrix } from './matrix';
 import { queuePanel, setView } from './panel';
 
@@ -10,6 +25,8 @@ const HELP = {
     rels: "How objects nest in each other, from this object's point of view: one Image belongs to one Collection; one Collection has many Images. Record both directions - the reverse goes on the other object.",
     ctas: 'Actions a user can take on this object, named as verbs (create, view, delete, share). Role says who may do it. Mark destructive actions so the UI gets a confirm or undo step.',
 };
+
+const MAX_SUGGESTIONS = 2;
 
 type ListKey = 'attrs' | 'rels' | 'ctas';
 const isList = (k: string | undefined): k is ListKey => k === 'attrs' || k === 'rels' || k === 'ctas';
@@ -48,6 +65,43 @@ const acts = (k: ListKey, i: number, n: number, lbl: string): string => `<span c
     <button class="x" data-mv="${k}.${i}" data-d="1" aria-label="Move ${lbl} down"${i < n - 1 ? '' : ' disabled'}>&darr;</button>
     <button class="x" data-rm="${k}.${i}" aria-label="Remove ${lbl}">&times;</button></span>`;
 
+/** Return the options of a pattern select, or null when the catalog is unavailable. An unknown id stays selectable. */
+export function patternOptions(level: PatternLevel, cur: string): string | null {
+    if (!S.catalog) return null;
+    const unknown = cur && !findPattern(cur, level) ? opt(cur, cur, `Unknown: ${cur}`) : '';
+    return (
+        opt('', cur, '(none)') +
+        unknown +
+        S.catalog
+            .filter((e) => e.level === level)
+            .map((e) => opt(e.id, cur, e.name))
+            .join('')
+    );
+}
+
+function patternField(o: OrcaObject, l: PatternLevel): string {
+    const cur = o.patterns[l];
+    const opts = patternOptions(l, cur);
+    // disabled selects fire no change, so the model keeps its value
+    const sel =
+        opts === null
+            ? `<select id="f-pat-${l}" disabled><option>Catalog unavailable</option></select>`
+            : `<select id="f-pat-${l}" data-p="patterns.${l}"${o.views[l] ? '' : ' disabled'}>${opts}</select>`;
+    const e = findPattern(cur, l);
+    const info = e
+        ? `<p class="pat-info"><b>Use when:</b> ${esc(e.use_when)}<br><b>Avoid when:</b> ${esc(e.avoid_when)}${e.url ? ` <a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">PatternFly guidelines</a>` : ''}</p>`
+        : '';
+    const sugs = suggestPatterns(o)
+        .filter((s) => s.level === l)
+        .slice(0, MAX_SUGGESTIONS)
+        .map(
+            (s) =>
+                `<li><span><b>${esc(findPattern(s.id, l)?.name ?? s.id)}</b> - ${esc(s.reason)}</span>${s.id === cur ? '<small>in use</small>' : `<button data-apply="${l}.${esc(s.id)}" aria-label="Apply ${esc(s.id)} as ${l} pattern">Apply</button>`}</li>`,
+        )
+        .join('');
+    return `<div class="pat"><label for="f-pat-${l}">${VLABEL[l]} pattern</label>${sel}${info}${sugs ? `<ul class="sugs" aria-label="Suggested ${l} patterns">${sugs}</ul>` : ''}</div>`;
+}
+
 function renderEd(): void {
     armed = null;
     const o = byId(S.sel);
@@ -61,6 +115,7 @@ function renderEd(): void {
             (a, i) => `<div class="row attr"><span class="oc"></span>
     <input data-p="attrs.${i}.name" value="${esc(a.name)}" placeholder="name, e.g. prompt" aria-label="Attribute name">
     <select data-p="attrs.${i}.kind" aria-label="Attribute kind">${opt('core', a.kind, 'Core content')}${opt('metadata', a.kind, 'Metadata')}</select>
+    <select data-p="attrs.${i}.type" aria-label="Attribute type">${TYPES.map((t) => opt(t, a.type, t)).join('')}</select>
     <input class="n" data-p="attrs.${i}.note" value="${esc(a.note)}" placeholder="note (optional)" aria-label="Attribute note">
     ${acts('attrs', i, o.attrs.length, 'attribute')}</div>`,
         )
@@ -96,6 +151,7 @@ function renderEd(): void {
         ${VIEWS.map((v) => `<label class="chk"><input type="checkbox" data-p="views.${v}"${o.views[v] ? ' checked' : ''}>${VLABEL[v]}</label>`).join('')}
         <label class="chk">Attributes on card <input type="number" data-p="cardSize" min="1" max="6" step="1" value="${o.cardSize}"></label>
       </fieldset>
+      <fieldset class="pats"><legend>Patterns</legend>${LEVELS.map((l) => patternField(o, l)).join('')}</fieldset>
     </div>
     <section class="sec"><h3><span>A</span>Attributes</h3>${help('attrs')}${attrs || none('attributes')}<button data-add="attrs">Add attribute</button></section>
     <section class="sec"><h3><span>R</span>Relationships</h3>${help('rels')}${rels || none('relationships')}<button data-add="rels">Add relationship</button></section>
@@ -152,7 +208,7 @@ function onField(e: Event): void {
 }
 
 function addBlank(o: OrcaObject, k: ListKey): void {
-    if (k === 'attrs') o.attrs.push({ name: '', kind: 'core', note: '' });
+    if (k === 'attrs') o.attrs.push({ name: '', kind: 'core', type: 'text', note: '' });
     else if (k === 'rels') o.rels.push({ target: '?', card: 'one', note: '' });
     else o.ctas.push({ verb: '', role: 'user', destructive: false, note: '', placements: [], safeguard: 'none' });
 }
@@ -160,15 +216,27 @@ function addBlank(o: OrcaObject, k: ListKey): void {
 $('#ed').addEventListener('input', onField);
 $('#ed').addEventListener('change', (e) => {
     onField(e);
-    if (targetEl(e)?.tagName === 'SELECT') renderEd();
+    const t = targetEl(e);
+    const p = t instanceof HTMLElement ? t.dataset.p : undefined;
+    // selects and view boxes change suggestions and which pattern selects are enabled
+    if (t?.tagName !== 'SELECT' && !p?.startsWith('views.')) return;
+    renderEd();
+    if (p) document.querySelector<HTMLElement>(`#ed [data-p="${p}"]`)?.focus();
 });
 
 $('#ed').addEventListener('click', (e) => {
     const b = targetEl(e)?.closest<HTMLButtonElement>('button');
     const o = byId(S.sel);
     if (!b || !o) return;
-    const { add, mv, mvo, rm, d } = b.dataset;
-    if (isList(add)) {
+    const { add, apply, mv, mvo, rm, d } = b.dataset;
+    if (apply) {
+        const [l, id] = apply.split('.');
+        const lv = LEVELS.find((x) => x === l);
+        if (!lv || !id) return;
+        o.patterns[lv] = id;
+        render();
+        $('#f-pat-' + lv).focus();
+    } else if (isList(add)) {
         addBlank(o, add);
         render();
         document.querySelector<HTMLElement>(`[data-p^="${add}.${o[add].length - 1}."]`)?.focus();

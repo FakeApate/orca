@@ -1,0 +1,66 @@
+[
+    {
+        "id": "card-view",
+        "level": "collection",
+        "name": "Card view",
+        "use_when": "Users recognize items by an image or other visual and browse or compare them before opening one.",
+        "avoid_when": "Users scan a lot of text or compare values across items. A data list or table reads faster then.",
+        "url": "https://www.patternfly.org/patterns/card-view/design-guidelines"
+    },
+    {
+        "id": "data-list",
+        "level": "collection",
+        "name": "Data list",
+        "use_when": "Rows mix content that does not fit fixed columns, such as text next to images or charts, or rows vary in structure.",
+        "avoid_when": "Every row has the same fields that split cleanly into columns: use a table. If an item fits well on a card, a card view may suit it better.",
+        "url": "https://www.patternfly.org/components/data-list/design-guidelines"
+    },
+    {
+        "id": "table",
+        "level": "collection",
+        "name": "Table",
+        "use_when": "Every item has the same fields, and users scan, sort or compare values across many items.",
+        "avoid_when": "The content is simple text or rows differ in structure: use a list or data list instead.",
+        "url": "https://www.patternfly.org/components/table/design-guidelines"
+    },
+    {
+        "id": "primary-detail",
+        "level": "collection",
+        "name": "Primary-detail",
+        "use_when": "Users step through items of a long list and read each one's details without losing their place. Best on wide screens.",
+        "avoid_when": "The details need the full width. On narrow screens only one pane shows at a time, so the side-by-side benefit is lost.",
+        "url": "https://www.patternfly.org/patterns/primary-detail/design-guidelines"
+    },
+    {
+        "id": "page",
+        "level": "detail",
+        "name": "Page",
+        "use_when": "The object has many attributes or related lists and needs the full width and its own address.",
+        "avoid_when": "Users glance at an item and return to the list. A side panel or drawer keeps their place.",
+        "url": ""
+    },
+    {
+        "id": "side-panel",
+        "level": "detail",
+        "name": "Side panel",
+        "use_when": "Users check items one after another and want the list to stay visible beside the details.",
+        "avoid_when": "The details are long or the screen is narrow, since list and panel share the width.",
+        "url": ""
+    },
+    {
+        "id": "drawer",
+        "level": "detail",
+        "name": "Drawer",
+        "use_when": "Extra details open on demand, usually from a click, while the main content stays in place underneath.",
+        "avoid_when": "The details are the main task or need the whole screen. Give them a page instead.",
+        "url": "https://www.patternfly.org/components/drawer/design-guidelines"
+    },
+    {
+        "id": "modal",
+        "level": "detail",
+        "name": "Modal",
+        "use_when": "The content is critical and needs the user's decision or input before they go on.",
+        "avoid_when": "The content is not vital to the task. A modal interrupts the user, so prefer a drawer, page or inline content for browsing details.",
+        "url": "https://www.patternfly.org/components/modal/design-guidelines"
+    }
+]
