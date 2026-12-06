@@ -1,5 +1,5 @@
-// Mermaid classDiagram source for the model. No DOM access, so tests can import it.
-import { S } from './model';
+// Mermaid source for the model: the class diagram and the navigation map. No DOM access, so tests can import it.
+import { S, buildNavGraph } from './model';
 
 /** Keep letters, digits and harmless punctuation only: user text is untrusted diagram source. */
 export const mtxt = (v: unknown): string =>
@@ -25,5 +25,20 @@ export function toMermaid(): string {
             out.push(`  ${id} --> "${r.card === 'many' ? '*' : '1'}" ${t}${n ? ' : ' + n : ''}`);
         });
     });
+    return out.join('\n');
+}
+
+/** Return the navigation map as Mermaid flowchart source. Node ids are n0, n1, ... in graph order. */
+export function toNavMermaid(): string {
+    const g = buildNavGraph(S.objects);
+    const ids = new Map(g.nodes.map((nd, i) => [nd.key, 'n' + i]));
+    const out = ['flowchart LR', '  st(["Start"])'];
+    g.nodes.forEach((nd, i) => out.push(`  n${i}["${mtxt(nd.label) || '?'}"]`));
+    g.entries.forEach((k) => out.push(`  st --> ${ids.get(k)}`));
+    g.edges.forEach((e) => out.push(`  ${ids.get(e.from)} -->|"${mtxt(e.label) || '?'}"| ${ids.get(e.to)}`));
+    const warn = [...new Set([...g.unreachable, ...g.deadEnds])].map((k) => ids.get(k));
+    if (warn.length) {
+        out.push('  classDef warn stroke:#d1123f,stroke-width:3px,stroke-dasharray:6 4', `  class ${warn.join(',')} warn`);
+    }
     return out.join('\n');
 }

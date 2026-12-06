@@ -47,6 +47,7 @@
   <section id="dia" aria-label="Model panel"><div>
     <div class="tabs" role="tablist" aria-label="Model panel">
       <button role="tab" id="tab-dia" aria-controls="p-dia" aria-selected="true">Diagram</button>
+      <button role="tab" id="tab-nav" aria-controls="p-nav" aria-selected="false" tabindex="-1">Navigation</button>
       <button role="tab" id="tab-mx" aria-controls="p-mx" aria-selected="false" tabindex="-1">CTA matrix</button>
       <button role="tab" id="tab-wf" aria-controls="p-wf" aria-selected="false" tabindex="-1">Wireframes</button>
     </div>
@@ -55,6 +56,13 @@
       <div id="diaOut"></div>
       <p id="diaErr" role="alert" hidden></p>
       <details id="mmdSrc"><summary>Mermaid source</summary><textarea id="mmd" readonly spellcheck="false" aria-label="Mermaid source"></textarea></details>
+    </div>
+    <div id="p-nav" role="tabpanel" aria-labelledby="tab-nav" hidden>
+      <div class="dhead"><button id="copyNav">Copy Mermaid</button><span id="navMsg" role="status"></span></div>
+      <div id="navOut" role="region" aria-label="Navigation map" tabindex="0"></div>
+      <p class="legend">Dashed red outline: a detail view no entry point reaches, or a view with no links and no actions. The Problems list names each one.</p>
+      <p id="navErr" role="alert" hidden></p>
+      <details id="navSrc"><summary>Mermaid source</summary><textarea id="navMmd" readonly spellcheck="false" aria-label="Navigation Mermaid source"></textarea></details>
     </div>
     <div id="p-mx" role="tabpanel" aria-labelledby="tab-mx" hidden><div id="mx"></div></div>
     <div id="p-wf" role="tabpanel" aria-labelledby="tab-wf" hidden><div id="wf"></div></div>
