@@ -3,6 +3,7 @@ import {
     S,
     SAMPLE,
     VIEWS,
+    buildNavGraph,
     fromJSON,
     suggestPatterns,
     toCatalog,
@@ -209,4 +210,90 @@ test('suggestPatterns ranks the expected pattern first', () => {
     // no view, no suggestion
     expect(first({ views: { collection: false, detail: false } }, 'collection')).toBeUndefined();
     expect(first({ views: { collection: false, detail: false } }, 'detail')).toBeUndefined();
+});
+
+// Image and Collection, each with every view and a detail action, linked both ways
+const nav = (change: (img: Record<string, unknown>, col: Record<string, unknown>) => void = () => {}) => {
+    const img: Record<string, unknown> = {
+        name: 'Image',
+        relationships: [{ target: 'Collection' }],
+        ctas: [{ verb: 'view', placements: ['detail'] }],
+    };
+    const col: Record<string, unknown> = {
+        name: 'Collection',
+        relationships: [{ target: 'Image', cardinality: 'many' }],
+        ctas: [{ verb: 'create', placements: ['collection'] }],
+    };
+    change(img, col);
+    S.objects = fromJSON({ objects: [img, col] });
+    const g = buildNavGraph(S.objects);
+    const label = (k: string): string | undefined => g.nodes.find((n) => n.key === k)?.label;
+    return {
+        g,
+        entries: g.entries.map(label),
+        edges: g.edges.map((e) => `${label(e.from)} -${e.label}-> ${label(e.to)}`),
+        unreachable: g.unreachable.map(label),
+        deadEnds: g.deadEnds.map(label),
+    };
+};
+const noCollection = { card: true, collection: false, detail: true };
+
+test('nav graph: two entries, the relationship edges, nothing unreachable', () => {
+    const r = nav();
+    expect(r.entries).toEqual(['Image collection', 'Collection collection']);
+    expect(r.edges).toEqual([
+        'Image collection -opens-> Image detail',
+        'Image detail -has one-> Collection detail',
+        'Collection collection -opens-> Collection detail',
+        'Collection detail -has many-> Image detail',
+    ]);
+    expect(r.unreachable).toEqual([]);
+    expect(r.deadEnds).toEqual([]);
+});
+
+test('nav graph: a detail without its collection is reached through a related detail', () => {
+    const r = nav((img) => {
+        img.views = noCollection;
+    });
+    expect(r.entries).toEqual(['Collection collection']);
+    expect(r.unreachable).toEqual([]);
+});
+
+test('nav graph: a detail no entry reaches is unreachable and noted', () => {
+    const r = nav((img, col) => {
+        img.views = noCollection;
+        col.views = { card: true, collection: true, detail: false };
+    });
+    expect(r.unreachable).toEqual(['Image detail']);
+    expect(validate().map((p) => p.msg)).toContain('Image detail view cannot be reached from any entry point');
+});
+
+test('nav graph: primary-detail merges list and detail into one node', () => {
+    const r = nav((img) => {
+        img.patterns = { collection: 'primary-detail', detail: 'drawer' };
+    });
+    expect(r.g.nodes.map((n) => n.label)).toEqual(['Image list + detail', 'Collection collection', 'Collection detail']);
+    expect(r.edges).toContain('Collection detail -has many-> Image list + detail');
+});
+
+test('nav graph: a detail with no links and no placed CTAs is a dead end', () => {
+    const r = nav((img) => {
+        img.relationships = [];
+        img.ctas = [{ verb: 'view' }];
+    });
+    expect(r.deadEnds).toEqual(['Image detail']);
+    expect(validate().map((p) => p.msg)).toContain('Image detail view is a dead end: no links and no actions');
+});
+
+test('nav graph: labels use the note and detail pattern; a model without collections has no entry points', () => {
+    const r = nav((img) => {
+        img.relationships = [{ target: 'Collection', note: 'belongs to' }];
+        img.patterns = { detail: 'drawer' };
+    });
+    expect(r.edges).toContain('Image detail (drawer) -belongs to-> Collection detail');
+    nav((img, col) => {
+        img.views = noCollection;
+        col.views = noCollection;
+    });
+    expect(validate().map((p) => p.msg)).toContain('no entry points: no object has a collection view');
 });

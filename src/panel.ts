@@ -1,21 +1,22 @@
 // The right panel: debounced redraws, tabs, and the narrow-window Editor/Panel toggle.
 import { $, targetEl } from './dom';
-import { drawDiagram } from './diagram';
+import { drawDiagram, drawNav } from './diagram';
 import { drawWire } from './wireframes';
 
 let pTimer = 0;
 
-/** Redraw the diagram and wireframes 300 ms after the last call. */
+/** Redraw the diagrams and wireframes 300 ms after the last call. */
 export function queuePanel(): void {
     clearTimeout(pTimer);
     pTimer = window.setTimeout(() => {
         void drawDiagram();
+        void drawNav();
         drawWire();
     }, 300);
 }
 
 // Panel tabs (WAI-ARIA tabs: arrow keys move between them).
-const TABS = ['dia', 'mx', 'wf'];
+const TABS = ['dia', 'nav', 'mx', 'wf'];
 function setTab(t: string): void {
     TABS.forEach((k) => {
         const on = k === t;

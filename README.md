@@ -27,7 +27,7 @@ Open the URL Vite prints. The editor loads a sample model on first start and sav
 - Fix what the Problems list flags. Errors mark the object with a red dot.
 - Set the views an object gets and how many attributes its card shows in the object header.
 - Choose a collection and a detail pattern in the object header. Suggestions with their reason appear under each select; Apply takes one.
-- Use the right panel: the Diagram tab shows a Mermaid class diagram, the CTA matrix tab places CTAs in views and sets safeguards, the Wireframes tab shows a clickable grayscale prototype drawn in the chosen patterns. Its toolbar previews other patterns for the object on screen; Use this saves the preview, Reset drops it.
+- Use the right panel: the Diagram tab shows a Mermaid class diagram, the Navigation tab shows how a user moves from the collections (the entry points) through detail views along relationships, with unreachable views and dead ends outlined in dashed red and listed in Problems, the CTA matrix tab places CTAs in views and sets safeguards, the Wireframes tab shows a clickable grayscale prototype drawn in the chosen patterns. Its toolbar previews other patterns for the object on screen; Use this saves the preview, Reset drops it.
 - Click a class in the diagram or an object heading in the matrix to open that object.
 - Below 1840px window width, the Panel button switches between the editor and the panel.
 - Use Import / export JSON to download, copy, load or replace the model.

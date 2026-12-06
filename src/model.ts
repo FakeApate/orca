@@ -77,6 +77,30 @@ export interface Suggestion {
     reason: string;
 }
 
+/** A view a user can be on: one per collection or detail view, merged for primary-detail. key is "<object id>:<view>". */
+export interface NavNode {
+    key: string;
+    obj: string;
+    view: 'collection' | 'detail' | 'list + detail';
+    label: string;
+}
+
+/** A link between views: opening an item, or following a relationship. */
+export interface NavEdge {
+    from: string;
+    to: string;
+    label: string;
+}
+
+/** The navigation map of a model; the lists hold node keys. */
+export interface NavGraph {
+    nodes: NavNode[];
+    edges: NavEdge[];
+    entries: string[];
+    unreachable: string[];
+    deadEnds: string[];
+}
+
 /** One object in the JSON file format. */
 export interface ObjectJSON {
     name: string;
@@ -423,10 +447,82 @@ export function toJSON(): ModelJSON {
     };
 }
 
+/**
+ * Return how a user moves between the views of objects, by the rules the wireframes follow:
+ * every collection is an entry, a collection opens its detail, and a detail links to the detail of each
+ * related object that has a card (to click) and a detail view. Card-only objects get no node.
+ */
+export function buildNavGraph(objects: readonly OrcaObject[]): NavGraph {
+    const byObj = new Map(objects.map((o) => [o.id, o]));
+    const merged = (o: OrcaObject): boolean =>
+        o.views.collection && o.views.detail && o.patterns.collection === 'primary-detail';
+    // the node showing o's detail, if any
+    const detailKey = (o: OrcaObject): string | undefined =>
+        o.views.detail ? o.id + (merged(o) ? ':both' : ':detail') : undefined;
+    const nodes: NavNode[] = [];
+    const edges: NavEdge[] = [];
+    const entries: string[] = [];
+    for (const o of objects) {
+        const n = o.name.trim() || '(unnamed)';
+        if (merged(o)) {
+            nodes.push({ key: o.id + ':both', obj: o.id, view: 'list + detail', label: `${n} list + detail` });
+            entries.push(o.id + ':both');
+        } else {
+            if (o.views.collection) {
+                nodes.push({ key: o.id + ':collection', obj: o.id, view: 'collection', label: `${n} collection` });
+                entries.push(o.id + ':collection');
+            }
+            if (o.views.detail) {
+                const p = o.patterns.detail;
+                nodes.push({ key: o.id + ':detail', obj: o.id, view: 'detail', label: `${n} detail${p ? ` (${p})` : ''}` });
+            }
+            if (o.views.collection && o.views.detail) {
+                edges.push({ from: o.id + ':collection', to: o.id + ':detail', label: 'opens' });
+            }
+        }
+        const from = detailKey(o);
+        if (!from) continue;
+        for (const r of o.rels) {
+            // unknown targets are skipped; validate() reports them
+            const t = byObj.get(r.target);
+            const to = t?.views.card ? detailKey(t) : undefined;
+            if (to) edges.push({ from, to, label: r.note.trim() || (r.card === 'many' ? 'has many' : 'has one') });
+        }
+    }
+    const next = new Map<string, string[]>();
+    edges.forEach((e) => next.set(e.from, [...(next.get(e.from) ?? []), e.to]));
+    const seen = new Set(entries);
+    const queue = [...entries];
+    for (let k = queue.shift(); k !== undefined; k = queue.shift()) {
+        for (const t of next.get(k) ?? []) {
+            if (!seen.has(t)) {
+                seen.add(t);
+                queue.push(t);
+            }
+        }
+    }
+    // a collection screen also shows card CTAs, on its cards
+    const places: Record<NavNode['view'], View[]> = {
+        collection: ['collection', 'card'],
+        detail: ['detail'],
+        'list + detail': ['collection', 'card', 'detail'],
+    };
+    const acts = (nd: NavNode): boolean =>
+        !!byObj.get(nd.obj)?.ctas.some((c) => c.placements.some((p) => places[nd.view].includes(p)));
+    return {
+        nodes,
+        edges,
+        entries,
+        unreachable: nodes.filter((nd) => nd.view === 'detail' && !seen.has(nd.key)).map((nd) => nd.key),
+        deadEnds: nodes.filter((nd) => !next.has(nd.key) && !acts(nd)).map((nd) => nd.key),
+    };
+}
+
 /** Return the problems of the current model, in object order. */
 export function validate(): Problem[] {
     const out: Problem[] = [];
     const seen = new Map<string, number>();
+    const nav = buildNavGraph(S.objects);
     const add = (lvl: Problem['lvl'], o: OrcaObject, msg: string): void => {
         out.push({ lvl, id: o.id, msg });
     };
@@ -480,6 +576,11 @@ export function validate(): Problem[] {
                 `${n} uses primary-detail; its detail pattern "${o.patterns.detail}" is ignored, since primary-detail always shows detail beside the list`,
             );
         }
+        nav.nodes.forEach((nd) => {
+            if (nd.obj !== o.id) return;
+            if (nav.unreachable.includes(nd.key)) add('w', o, `${n} detail view cannot be reached from any entry point`);
+            if (nav.deadEnds.includes(nd.key)) add('w', o, `${n} ${nd.view} view is a dead end: no links and no actions`);
+        });
         o.rels.forEach((r) => {
             const t = byId(r.target);
             if (!t) {
@@ -489,6 +590,9 @@ export function validate(): Problem[] {
                 add('w', o, `${n} -> ${tn}: no reverse relationship on ${tn}`);
             }
         });
+    }
+    if (S.objects.length && !nav.entries.length) {
+        out.push({ lvl: 'w', id: S.objects[0].id, msg: 'no entry points: no object has a collection view' });
     }
     return out;
 }

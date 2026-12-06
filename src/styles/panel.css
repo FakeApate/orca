@@ -14,9 +14,11 @@
 #mx td.off input:checked{outline:3px solid #d1123f}
 #mx input[type=checkbox]{width:22px;min-height:22px}
 #mx select{min-height:36px;padding:4px}
-#diaOut svg{display:block;max-width:100%;height:auto;margin:0 auto}
+#diaOut svg,#navOut svg{display:block;max-width:100%;height:auto;margin:0 auto}
 #diaOut g[data-sel]{cursor:pointer;outline:none}
 #diaOut g[data-sel]:is(:hover,:focus-visible) :is(rect,path){stroke:var(--em)!important;stroke-width:3px!important}
-#diaErr{background:var(--pink);padding:10px 14px;white-space:pre-wrap;font:14px/1.4 ui-monospace,Consolas,monospace}
-#mmdSrc{margin-top:12px}#mmdSrc summary{cursor:pointer;color:var(--emk);font-weight:600;min-height:32px}
-#mmd{min-height:160px;font:14px/1.4 ui-monospace,Consolas,monospace}
+#diaErr,#navErr{background:var(--pink);padding:10px 14px;white-space:pre-wrap;font:14px/1.4 ui-monospace,Consolas,monospace}
+#mmdSrc,#navSrc{margin-top:12px}:is(#mmdSrc,#navSrc) summary{cursor:pointer;color:var(--emk);font-weight:600;min-height:32px}
+#mmd,#navMmd{min-height:160px;font:14px/1.4 ui-monospace,Consolas,monospace}
+#navOut{overflow-x:auto}
+.legend{margin:8px 0 0;font-size:14px;color:var(--mute)}
