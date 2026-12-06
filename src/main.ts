@@ -25,5 +25,7 @@ addEventListener('storage', (e) => {
     const at = S.objects.findIndex((o) => o.id === S.sel);
     S.objects = fromJSON(JSON.parse(e.newValue));
     S.sel = (S.objects[at] ?? S.objects[0])?.id ?? null;
+    // ids are new now; the matrix skips its redraw while focused, which would leave it on the old ids
+    (document.activeElement as HTMLElement | null)?.blur();
     render();
 });
