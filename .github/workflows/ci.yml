@@ -2,7 +2,8 @@ name: ci
 
 on:
   push:
-    branches: ["*"]
+    # "**" also matches names with a slash (feature/x); "*" does not
+    branches: ["**"]
   pull_request:
 
 permissions:
