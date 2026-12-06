@@ -1,0 +1,96 @@
+import { expect, test } from 'bun:test';
+import { S, SAMPLE, VIEWS, fromJSON, toJSON, validate, type ModelJSON } from '../src/model';
+
+const load = (j: unknown): ModelJSON => {
+    S.objects = fromJSON(j);
+    return toJSON();
+};
+
+const FULL: ModelJSON = {
+    objects: [
+        {
+            name: 'A',
+            description: 'd',
+            views: { card: true, collection: false, detail: true },
+            card_size: 2,
+            attributes: [{ name: 'x', kind: 'metadata', note: '' }],
+            relationships: [{ target: 'A', cardinality: 'many', note: 'self' }],
+            ctas: [
+                {
+                    verb: 'delete',
+                    role: 'user',
+                    destructive: true,
+                    note: '',
+                    placements: ['card', 'detail'],
+                    safeguard: 'undo',
+                },
+            ],
+        },
+    ],
+};
+
+test('the sample round-trips unchanged', () => {
+    const once = load(SAMPLE);
+    expect(JSON.stringify(load(once))).toBe(JSON.stringify(once));
+});
+
+test('old-format JSON imports with every new field at its default', () => {
+    load(SAMPLE);
+    for (const o of S.objects) {
+        expect(VIEWS.every((v) => o.views[v])).toBe(true);
+        expect(o.cardSize).toBe(3);
+        for (const c of o.ctas) {
+            expect(c.placements).toEqual([]);
+            expect(c.safeguard).toBe('none');
+        }
+    }
+});
+
+test('new-format JSON survives export and import unchanged', () => {
+    expect(JSON.stringify(load(FULL))).toBe(JSON.stringify(FULL));
+});
+
+test('invalid values fall back to defaults', () => {
+    const [o] = fromJSON({
+        objects: [
+            {
+                name: 'B',
+                views: 'all',
+                card_size: 99,
+                ctas: [{ verb: 'v', placements: ['detail', 'bogus', 'detail'], safeguard: 'maybe' }],
+            },
+        ],
+    });
+    expect(o.cardSize).toBe(3);
+    expect(o.views).toEqual({ card: true, collection: true, detail: true });
+    expect(o.ctas[0].placements).toEqual(['detail']);
+    expect(o.ctas[0].safeguard).toBe('none');
+});
+
+test('input without an objects array is rejected', () => {
+    expect(() => fromJSON({ items: [] })).toThrow('Expected an object with an "objects" array');
+    expect(() => fromJSON(null)).toThrow();
+});
+
+test('the sample has no errors and a "not placed" note for every CTA', () => {
+    load(SAMPLE);
+    const problems = validate();
+    expect(problems.filter((p) => p.lvl === 'e')).toEqual([]);
+    expect(problems.filter((p) => p.msg.includes('is not placed in any view'))).toHaveLength(4);
+});
+
+test('a placement in a view the object lacks is an error and is kept', () => {
+    load(FULL);
+    S.objects[0].ctas[0].placements = ['collection'];
+    const errors = validate().filter((p) => p.lvl === 'e');
+    expect(errors.map((p) => p.msg)).toEqual([
+        'CTA "delete" on A is placed in the collection view, which the object does not have',
+    ]);
+    expect(toJSON().objects[0].ctas[0].placements).toEqual(['collection']);
+});
+
+test('unknown relationship targets are reported and exported by name', () => {
+    load({ objects: [{ name: 'A', relationships: [{ target: 'Ghost' }] }] });
+    expect(validate().some((p) => p.msg === 'A: relationship points to unknown object "Ghost"')).toBe(true);
+    expect(toJSON().objects[0].relationships[0].target).toBe('Ghost');
+});

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ORCA object editor</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+</head>
+<body>
+
+<header class="top">
+  <div>
+    <h1>ORCA object editor</h1>
+    <p>Objects, Relationships, CTAs, Attributes. Pick an object on the left, fill its sections, fix what the problems list flags.</p>
+  </div>
+  <div class="tools">
+    <button class="pri" id="addObj">New object</button>
+    <button id="ioBtn">Import / export JSON</button>
+    <button id="viewBtn" aria-pressed="false">Panel</button>
+    <button id="reset">Clear model</button>
+  </div>
+</header>
+
+<section id="io" hidden aria-label="Import and export">
+  <textarea id="json" spellcheck="false" aria-label="Model as JSON"></textarea>
+  <div id="jsonEd" hidden></div>
+  <div class="tools">
+    <button id="dl">Download .json</button>
+    <button id="copy">Copy JSON</button>
+    <button class="pri" id="apply">Replace model with this JSON</button>
+    <label class="file">Load .json file<input type="file" id="file" accept=".json,application/json"></label>
+    <button id="ioClose">Close</button>
+    <span id="ioMsg" role="status"></span>
+  </div>
+</section>
+
+<div class="main">
+  <aside class="side">
+    <h2>Objects</h2>
+    <ul id="list"></ul>
+    <div class="issues"><h2>Problems</h2><ul id="issues"></ul></div>
+  </aside>
+
+  <main id="ed" aria-live="polite"></main>
+
+  <section id="dia" aria-label="Model panel"><div>
+    <div class="tabs" role="tablist" aria-label="Model panel">
+      <button role="tab" id="tab-dia" aria-controls="p-dia" aria-selected="true">Diagram</button>
+      <button role="tab" id="tab-mx" aria-controls="p-mx" aria-selected="false" tabindex="-1">CTA matrix</button>
+      <button role="tab" id="tab-wf" aria-controls="p-wf" aria-selected="false" tabindex="-1">Wireframes</button>
+    </div>
+    <div id="p-dia" role="tabpanel" aria-labelledby="tab-dia">
+      <div class="dhead"><button id="copyMmd">Copy Mermaid</button><span id="mmdMsg" role="status"></span></div>
+      <div id="diaOut"></div>
+      <p id="diaErr" role="alert" hidden></p>
+      <details id="mmdSrc"><summary>Mermaid source</summary><textarea id="mmd" readonly spellcheck="false" aria-label="Mermaid source"></textarea></details>
+    </div>
+    <div id="p-mx" role="tabpanel" aria-labelledby="tab-mx" hidden><div id="mx"></div></div>
+    <div id="p-wf" role="tabpanel" aria-labelledby="tab-wf" hidden><div id="wf"></div></div>
+  </div></section>
+</div>
+
+<!-- Vendored in public/vendor/ (see README). Mermaid 11.17.2 (MIT): load before Monaco's loader.js: its global define() breaks the bundle. -->
+<script src="vendor/mermaid/mermaid.min.js" vite-ignore></script>
+<script src="vendor/monaco/vs/loader.js" vite-ignore></script>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

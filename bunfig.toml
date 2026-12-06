@@ -1,0 +1,6 @@
+[install]
+# Pin exact versions in package.json.
+exact = true
+# Supply-chain hold-off: refuse package versions published less than 7 days ago,
+# so a hijacked release is usually pulled before it can be installed here.
+minimumReleaseAge = 604800

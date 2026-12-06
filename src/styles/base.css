@@ -1,0 +1,17 @@
+/* VOICE: calm, clinical working tool
+   IDEA: a medicine-box label - every object is a ruled box with labelled sections
+   PICTURE: the editor itself - object list beside the open object card
+   COLOUR and TYPE: white, emerald, pale pink, black; Schibsted Grotesk
+   LAYOUT: rectangles - list column | object card; problems in a pink block */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#e6f4ec);--em:#00a86b;--emk:light-dark(#007a4d,#3fd69a);--pink:light-dark(#ffd6e0,#3b1c27);--line:light-dark(#0b0b0b,#2e5a45);--mute:light-dark(#4d4d4d,#a3c2b2);--field:light-dark(#fff,#0a2219);--soft:light-dark(#f2faf6,#082018)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:2px solid var(--line);background:var(--bg);border-radius:0;cursor:pointer;font-weight:600}
+button:hover{background:var(--soft)}button.pri{background:var(--em);border-color:var(--em);color:#fff}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;font-size:16px;border:1px solid var(--line);background:var(--field);border-radius:0}
+:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+::-webkit-scrollbar{width:12px;height:12px}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:var(--soft)}::-webkit-scrollbar-thumb{background:var(--mute);border:3px solid var(--soft)}::-webkit-scrollbar-thumb:hover{background:var(--em)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

@@ -1,0 +1,144 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "orca.schema.json",
+    "title": "ORCA model",
+    "description": "Object map for Object-Oriented UX: Objects, Relationships, CTAs, Attributes. Matches the JSON the ORCA object editor imports and exports. Cross-references (relationship targets, unique names) are checked by the editor, not by this schema.",
+    "type": "object",
+    "required": ["objects"],
+    "additionalProperties": false,
+    "properties": {
+        "$schema": {
+            "description": "Path or URL of this schema, for editor validation and completion.",
+            "type": "string"
+        },
+        "objects": {
+            "description": "Objects in priority order.",
+            "type": "array",
+            "items": { "$ref": "#/$defs/object" }
+        }
+    },
+    "$defs": {
+        "object": {
+            "description": "A noun users care about that has many instances, its own attributes, and could get its own detail view. If it only describes something else, make it an attribute instead.",
+            "type": "object",
+            "required": ["name"],
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "description": "Singular noun, unique across the model, e.g. Image.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "description": {
+                    "description": "One sentence: what is it?",
+                    "type": "string"
+                },
+                "views": {
+                    "description": "Which views the object gets. A missing key means true.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "card": { "type": "boolean", "default": true },
+                        "collection": { "type": "boolean", "default": true },
+                        "detail": { "type": "boolean", "default": true }
+                    }
+                },
+                "card_size": {
+                    "description": "How many attributes, in priority order, show on the card.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 6,
+                    "default": 3
+                },
+                "attributes": {
+                    "description": "Attributes in priority order. The first ones go on cards.",
+                    "type": "array",
+                    "items": { "$ref": "#/$defs/attribute" }
+                },
+                "relationships": {
+                    "description": "Relationships in priority order, from this object's point of view. Record the reverse direction on the target object.",
+                    "type": "array",
+                    "items": { "$ref": "#/$defs/relationship" }
+                },
+                "ctas": {
+                    "description": "CTAs in priority order. The first one is the primary action.",
+                    "type": "array",
+                    "items": { "$ref": "#/$defs/cta" }
+                }
+            }
+        },
+        "attribute": {
+            "type": "object",
+            "required": ["name"],
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "description": "Attribute name, unique within the object, e.g. prompt.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "kind": {
+                    "description": "core: what the object is (image, prompt, title), shown on cards and detail views. metadata: what users sort and filter by (created date, size, status).",
+                    "enum": ["core", "metadata"],
+                    "default": "core"
+                },
+                "note": { "type": "string" }
+            }
+        },
+        "relationship": {
+            "type": "object",
+            "required": ["target"],
+            "additionalProperties": false,
+            "properties": {
+                "target": {
+                    "description": "Name of the related object. Must match an object name in this model.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "cardinality": {
+                    "description": "How many targets one instance of this object has.",
+                    "enum": ["one", "many"],
+                    "default": "one"
+                },
+                "note": {
+                    "description": "Free text, e.g. optional.",
+                    "type": "string"
+                }
+            }
+        },
+        "cta": {
+            "type": "object",
+            "required": ["verb"],
+            "additionalProperties": false,
+            "properties": {
+                "verb": {
+                    "description": "Action as a verb, e.g. create, view, delete, share.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "role": {
+                    "description": "Who may perform the action, e.g. user, admin.",
+                    "type": "string"
+                },
+                "destructive": {
+                    "description": "True if the action destroys data. The UI needs a confirm or undo step.",
+                    "type": "boolean",
+                    "default": false
+                },
+                "note": { "type": "string" },
+                "placements": {
+                    "description": "Views the CTA appears in.",
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": { "enum": ["card", "collection", "detail"] },
+                    "default": []
+                },
+                "safeguard": {
+                    "description": "Protection step for a destructive CTA.",
+                    "enum": ["none", "confirm", "undo"],
+                    "default": "none"
+                }
+            }
+        }
+    }
+}

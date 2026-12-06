@@ -1,0 +1,22 @@
+#dia{padding:16px max(3vw,16px) 48px}
+.dhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:0;margin-bottom:16px;border-bottom:2px solid var(--line)}
+.tabs [role=tab]{border-width:2px 2px 0;margin-right:-2px}
+.tabs [aria-selected=true]{background:var(--em);border-color:var(--em);color:#fff}
+#mx table{width:100%;border-collapse:collapse;font-size:15px}
+#mx th,#mx td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+#mx th[scope=row],#mx thead th:first-child{text-align:start;font-weight:400}
+#mx small{color:#d1123f;font-weight:600}
+#mx .oh th{text-align:start;background:var(--soft);padding:4px}
+#mx .oh button{min-height:36px;border:0;background:none;text-decoration:underline}
+#mx .oh button[aria-current=true]{color:var(--emk)}
+#mx td.off{background:repeating-linear-gradient(45deg,var(--soft) 0 6px,transparent 6px 12px)}
+#mx td.off input:checked{outline:3px solid #d1123f}
+#mx input[type=checkbox]{width:22px;min-height:22px}
+#mx select{min-height:36px;padding:4px}
+#diaOut svg{display:block;max-width:100%;height:auto;margin:0 auto}
+#diaOut g[data-sel]{cursor:pointer;outline:none}
+#diaOut g[data-sel]:is(:hover,:focus-visible) :is(rect,path){stroke:var(--em)!important;stroke-width:3px!important}
+#diaErr{background:var(--pink);padding:10px 14px;white-space:pre-wrap;font:14px/1.4 ui-monospace,Consolas,monospace}
+#mmdSrc{margin-top:12px}#mmdSrc summary{cursor:pointer;color:var(--emk);font-weight:600;min-height:32px}
+#mmd{min-height:160px;font:14px/1.4 ui-monospace,Consolas,monospace}

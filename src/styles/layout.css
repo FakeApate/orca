@@ -1,0 +1,37 @@
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;padding:20px max(4vw,16px);border-bottom:6px solid var(--em)}
+.top h1{font-size:clamp(28px,4vw,40px);font-weight:800}
+.top p{margin:4px 0 0;color:var(--mute);max-width:60ch}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+#viewBtn[aria-pressed=true]{background:var(--em);border-color:var(--em);color:#fff}
+#io{padding:16px max(4vw,16px);background:var(--soft);border-bottom:2px solid var(--line)}
+#io textarea{min-height:220px;font:14px/1.4 ui-monospace,Consolas,monospace}
+#jsonEd{height:360px;min-height:120px;border:1px solid var(--line);resize:vertical;overflow:hidden}
+#io .tools{margin-top:10px;align-items:center}
+#ioMsg{font-weight:600}
+label.file{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--line);font-weight:600;cursor:pointer}
+label.file input{position:absolute;opacity:0;width:1px;height:1px}
+.main{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:0;min-height:70vh}
+.side{border-right:2px solid var(--line);padding:16px}
+.side h2{font-size:18px;margin-bottom:8px}
+#list{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:6px}
+#list button{width:100%;text-align:start;display:flex;justify-content:space-between;gap:8px;align-items:center;border-width:1px}
+#list button[aria-current=true]{background:var(--em);color:#fff;border-color:var(--em)}
+#list small{font-weight:400;opacity:.8;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#d1123f;margin-inline-end:6px}
+.issues{background:var(--pink);padding:12px 14px}
+.issues ul{margin:6px 0 0;padding-inline-start:18px;font-size:15px}
+.issues li{margin:4px 0}.issues .w{color:var(--mute)}
+.issues a{color:inherit}
+@media(max-width:760px){.main{grid-template-columns:minmax(0,1fr)}.side{border-right:0;border-bottom:2px solid var(--line)}}
+/* Wide: panel column once it gets about 420px next to the 300px list and the 980px card (+ #ed padding). */
+@media(min-width:1840px){
+  .main{grid-template-columns:300px minmax(0,calc(980px + 6vw)) minmax(0,1fr)}
+  #viewBtn{display:none}
+  #dia{border-left:2px solid var(--line)}
+  #dia>div{position:sticky;top:0;max-height:100vh;overflow:auto}
+}
+/* Narrow: one view at a time, flipped by #viewBtn. */
+@media(max-width:1839.98px){
+  .main[data-view=diagram]{grid-template-columns:minmax(0,1fr)}
+  .main[data-view=diagram]>.side,.main[data-view=diagram]>#ed,.main:not([data-view=diagram])>#dia{display:none}
+}

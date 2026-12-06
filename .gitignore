@@ -1,0 +1,33 @@
+# Claude
+.claude/
+CLAUDE.md
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Build output
+dist/
+build/
+out/
+
+# Dependency directories
+node_modules/
+vendor/
+# Mermaid and Monaco are vendored on purpose: no runtime packages from a registry.
+!public/vendor/
+
+# Logs
+*.log
