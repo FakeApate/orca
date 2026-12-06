@@ -14,8 +14,8 @@ interface Screen {
 let wfAt: (Screen & { from: Screen | null }) | null = null;
 // an item shown beside or over the screen by its side-panel, drawer or modal detail pattern
 let wfOpen: { id: string; k: number } | null = null;
-// switcher choice for the object on screen, drawn but not yet in the model
-let wfPrev: ({ id: string } & Record<PatternLevel, string>) | null = null;
+// switcher choice for the object on screen, drawn but not yet in the model; base is the model's choice it started from
+let wfPrev: ({ id: string; base: Record<PatternLevel, string> } & Record<PatternLevel, string>) | null = null;
 let wfUndoT = 0;
 
 const ITEMS = [0, 1, 2, 3];
@@ -32,6 +32,13 @@ function wfVal(a: Attribute): string {
     return `<i class="wf-g${a.kind === 'metadata' ? ' wf-short' : ''}"></i>`;
 }
 const wfAttr = (a: Attribute): string => `<div class="wf-attr"><span>${esc(a.name.trim() || '?')}</span>${wfVal(a)}</div>`;
+
+// A preview is relative to the model's choice: once the editor, Apply or an import changes that, the preview is stale
+// and must go, or "Use this" would write the old value back.
+function dropStalePrev(): void {
+    const o = byId(wfPrev?.id);
+    if (wfPrev && !(o && LEVELS.every((l) => o.patterns[l] === wfPrev?.base[l]))) wfPrev = null;
+}
 
 /** Return the pattern drawn for o: the preview, else the model's; "" (the plain rendering) when unknown or the view is off. */
 function pat(o: OrcaObject, l: PatternLevel): string {
@@ -126,6 +133,7 @@ export function drawWire(): void {
         wfOpen = null;
     }
     if (wfPrev?.id !== wfAt?.id) wfPrev = null;
+    dropStalePrev();
     if (!o || !wfAt) {
         $('#wf').innerHTML = '<p class="wf-empty">No object has a collection view yet.</p>';
         return;
@@ -230,6 +238,8 @@ $('#wf').addEventListener('click', (e) => {
         closeOpen();
     } else if (wfUse !== undefined || wfReset !== undefined) {
         const o = byId(wfAt?.id);
+        // the panel redraws 300 ms after an edit, so the preview can be stale here
+        dropStalePrev();
         if (o && wfPrev && wfUse !== undefined) o.patterns = { collection: wfPrev.collection, detail: wfPrev.detail };
         wfPrev = null;
         if (wfUse !== undefined) render();
@@ -267,7 +277,8 @@ $('#wf').addEventListener('change', (e) => {
     const o = byId(wfAt?.id);
     const l = LEVELS.find((x) => el instanceof HTMLSelectElement && x === el.dataset.wfPv);
     if (!o || !l || !(el instanceof HTMLSelectElement)) return;
-    const next = { id: o.id, ...(wfPrev ?? o.patterns), [l]: el.value };
+    dropStalePrev();
+    const next = { id: o.id, base: wfPrev?.base ?? { ...o.patterns }, ...(wfPrev ?? o.patterns), [l]: el.value };
     // a preview equal to the model is no preview
     wfPrev = next.collection === o.patterns.collection && next.detail === o.patterns.detail ? null : next;
     wfOpen = null;
