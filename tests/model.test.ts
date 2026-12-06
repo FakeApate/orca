@@ -6,6 +6,19 @@ const load = (j: unknown): ModelJSON => {
     return toJSON();
 };
 
+// the pre-views format: no views, card_size, placements or safeguard
+const OLD = {
+    objects: [
+        {
+            name: 'Image',
+            attributes: [{ name: 'picture', kind: 'core' }],
+            relationships: [{ target: 'Collection', cardinality: 'one' }],
+            ctas: [{ verb: 'delete', role: 'user', destructive: true }],
+        },
+        { name: 'Collection', relationships: [{ target: 'Image', cardinality: 'many' }], ctas: [{ verb: 'create' }] },
+    ],
+};
+
 const FULL: ModelJSON = {
     objects: [
         {
@@ -35,7 +48,7 @@ test('the sample round-trips unchanged', () => {
 });
 
 test('old-format JSON imports with every new field at its default', () => {
-    load(SAMPLE);
+    load(OLD);
     for (const o of S.objects) {
         expect(VIEWS.every((v) => o.views[v])).toBe(true);
         expect(o.cardSize).toBe(3);
@@ -72,11 +85,9 @@ test('input without an objects array is rejected', () => {
     expect(() => fromJSON(null)).toThrow();
 });
 
-test('the sample has no errors and a "not placed" note for every CTA', () => {
+test('the sample has no errors or notes', () => {
     load(SAMPLE);
-    const problems = validate();
-    expect(problems.filter((p) => p.lvl === 'e')).toEqual([]);
-    expect(problems.filter((p) => p.msg.includes('is not placed in any view'))).toHaveLength(4);
+    expect(validate()).toEqual([]);
 });
 
 test('a placement in a view the object lacks is an error and is kept', () => {
