@@ -91,9 +91,9 @@ bun run check
 
 ### Vendored libraries
 
-`public/vendor/` holds the two runtime libraries as plain files. Vite copies them to `dist/` unchanged and `index.html` loads them with classic script tags.
+`public/vendor/` holds the two runtime libraries and the font as plain files. Vite copies them to `dist/` unchanged and `index.html` loads them with classic script tags and a stylesheet link.
 
-Both libraries publish their built files only as registry packages. Update them by hand, never through `bun add`: download the package tarball, check it against the registry's published integrity hash, review the diff, and commit the files.
+All three publish their built files only as registry packages. Update them by hand, never through `bun add`: download the package tarball, check it against the registry's published integrity hash, review the diff, and commit the files.
 
 ```sh
 curl -fsSLO https://registry.npmjs.org/mermaid/-/mermaid-<version>.tgz
@@ -103,6 +103,7 @@ openssl dgst -sha512 -binary mermaid-<version>.tgz | openssl base64 -A
 
 - Monaco 0.57.0 (MIT), the JSON editor: the package's `min/vs` folder and `LICENSE` in `public/vendor/monaco/vs/`, trimmed to what JSON needs. To update, copy `min/vs` and `LICENSE` from the new package, then delete `language/`, `nls/`, the `ts`, `css` and `html` workers in `assets/`, the `cssMode`, `htmlMode` and `tsMode` chunks, and the per-language tokenizer chunks (`abap-*.js` ... `yaml-*.js`). Without it, the import panel uses a plain textarea.
 - Mermaid 11.17.2 (MIT), the class diagram: `dist/mermaid.min.js` and `LICENSE` of the package in `public/vendor/mermaid/`. Update the version in the comment next to its script tag. It must load before Monaco's `loader.js`, whose global `define()` breaks the bundle. Without it, the Diagram tab shows an error and Copy Mermaid still works.
+- Schibsted Grotesk from `@fontsource-variable/schibsted-grotesk` 5.3.0 (OFL-1.1), the UI font: the package's `index.css`, `LICENSE` and the two `files/*-wght-normal.woff2` files in `public/vendor/fontsource/schibsted-grotesk/`. Update the version in the comment next to its link tag. Without it, the page falls back to `system-ui`.
 
 Diagram nodes become clickable by reading Mermaid's internal node ids (`src/diagram.ts`). Check clicking after a Mermaid upgrade.
 
