@@ -144,7 +144,8 @@ export function fromJSON(j: unknown): OrcaObject[] {
         const o = rec(raw);
         const id = nid();
         const name = str(o.name);
-        ids.set(name, id);
+        // a blank name never matches (a blank target means "not chosen"); a repeated name keeps its first object
+        if (name && !ids.has(name)) ids.set(name, id);
         return {
             id,
             name,

@@ -89,6 +89,16 @@ test('a placement in a view the object lacks is an error and is kept', () => {
     expect(toJSON().objects[0].ctas[0].placements).toEqual(['collection']);
 });
 
+test('a reload keeps relationships on the objects they pointed to', () => {
+    // a relationship with no target chosen must not attach to an unnamed object
+    load({ objects: [{ name: 'A', relationships: [{ target: '' }] }, { name: '' }] });
+    expect(S.objects[0].rels[0].target).toBe('?');
+    expect(validate().some((p) => p.msg === 'A: relationship points to unknown object "(none)"')).toBe(true);
+    // a repeated name resolves to its first object every time
+    load({ objects: [{ name: 'X', relationships: [{ target: 'I' }] }, { name: 'I' }, { name: 'I' }] });
+    expect(S.objects[0].rels[0].target).toBe(S.objects[1].id);
+});
+
 test('unknown relationship targets are reported and exported by name', () => {
     load({ objects: [{ name: 'A', relationships: [{ target: 'Ghost' }] }] });
     expect(validate().some((p) => p.msg === 'A: relationship points to unknown object "Ghost"')).toBe(true);

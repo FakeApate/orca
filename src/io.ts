@@ -1,6 +1,6 @@
 // Import / export panel, with Monaco as the JSON editor when it loads.
 import { $, errText } from './dom';
-import { S, VIEWS, SAFE, fromJSON, toJSON } from './model';
+import { S, fromJSON, toJSON } from './model';
 import { render } from './editor';
 
 const msg = (t: string): void => {
@@ -77,46 +77,14 @@ $('#file').addEventListener('change', async (e) => {
     input.value = '';
 });
 
-// The schema mirrors what fromJSON reads; mismatches are warnings because import coerces or drops them.
-// public/orca.schema.json is the documented copy of the same format.
-const str = { type: 'string' };
-const bool = { type: 'boolean' };
-const item = (req: string, props: Record<string, unknown>) => ({
-    type: 'array',
-    items: { type: 'object', required: [req], additionalProperties: false, properties: props },
-});
-const SCHEMA = {
-    type: 'object',
-    required: ['objects'],
-    properties: {
-        objects: item('name', {
-            name: str,
-            description: str,
-            views: {
-                type: 'object',
-                additionalProperties: false,
-                properties: { card: bool, collection: bool, detail: bool },
-            },
-            card_size: { type: 'integer', minimum: 1, maximum: 6 },
-            attributes: item('name', { name: str, kind: { enum: ['core', 'metadata'] }, note: str }),
-            relationships: item('target', { target: str, cardinality: { enum: ['one', 'many'] }, note: str }),
-            ctas: item('verb', {
-                verb: str,
-                role: str,
-                destructive: bool,
-                note: str,
-                placements: { type: 'array', uniqueItems: true, items: { enum: VIEWS } },
-                safeguard: { enum: SAFE },
-            }),
-        }),
-    },
-};
-
 function startMonaco(monaco: MonacoApi): void {
+    // Monaco fetches the served public/orca.schema.json itself, so there is one copy of the format.
+    // Mismatches are warnings because import coerces or drops them.
     monaco.languages.json.jsonDefaults.setDiagnosticsOptions({
         validate: true,
+        enableSchemaRequest: true,
         schemaValidation: 'warning',
-        schemas: [{ uri: new URL('orca.schema.json', location.href).href, fileMatch: ['*'], schema: SCHEMA }],
+        schemas: [{ uri: new URL('orca.schema.json', location.href).href, fileMatch: ['*'] }],
     });
     monaco.editor.defineTheme('orca-light', {
         base: 'vs',
@@ -140,6 +108,8 @@ function startMonaco(monaco: MonacoApi): void {
         language: 'json',
         theme: theme(),
         automaticLayout: true,
+        // #jsonEd clips with overflow:hidden (needed for resize); fixed hovers escape it, so warning text shows
+        fixedOverflowWidgets: true,
         minimap: { enabled: false },
         scrollBeyondLastLine: false,
         fontSize: 14,

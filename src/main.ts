@@ -17,3 +17,13 @@ try {
 }
 S.sel = S.objects[0]?.id ?? null;
 render();
+
+// Another tab saved: take its model, or this tab's next save would overwrite it with an older copy.
+// The event fires only in other tabs, and not at all when the value is unchanged, so render()'s save cannot loop.
+addEventListener('storage', (e) => {
+    if (e.key !== KEY || !e.newValue) return;
+    const at = S.objects.findIndex((o) => o.id === S.sel);
+    S.objects = fromJSON(JSON.parse(e.newValue));
+    S.sel = (S.objects[at] ?? S.objects[0])?.id ?? null;
+    render();
+});
