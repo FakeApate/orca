@@ -171,8 +171,7 @@ $('#ed').addEventListener('click', (e) => {
     if (isList(add)) {
         addBlank(o, add);
         render();
-        const rows = document.querySelectorAll<HTMLElement>(`[data-p^="${add}."]`);
-        rows[rows.length - (add === 'ctas' ? 4 : 3)]?.focus();
+        document.querySelector<HTMLElement>(`[data-p^="${add}.${o[add].length - 1}."]`)?.focus();
     } else if (mv) {
         const [k, i] = mv.split('.');
         if (!isList(k)) return;
